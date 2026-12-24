@@ -9,3 +9,9 @@ $testExe = Join-Path $testOutput 'ArtworkTests.exe'
 if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed' }
 & $testExe $testOutput
 if ($LASTEXITCODE -ne 0) { throw 'Artwork tests failed' }
+
+$monitorTests = Join-Path $testOutput 'DownloadMonitorTests.exe'
+& $csc /nologo /target:exe /optimize+ "/out:$monitorTests" (Join-Path $root 'src\DownloadMonitor.cs') (Join-Path $root 'tests\DownloadMonitorTests.cs')
+if ($LASTEXITCODE -ne 0) { throw 'Download monitor test compilation failed' }
+& $monitorTests
+if ($LASTEXITCODE -ne 0) { throw 'Download monitor tests failed' }

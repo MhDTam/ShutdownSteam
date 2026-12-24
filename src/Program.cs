@@ -234,12 +234,6 @@ namespace ShutdownSteam
         }
     }
 
-    internal sealed class CompletionResult
-    {
-        public bool Complete;
-        public string Message;
-    }
-
     internal static class SteamScanner
     {
         public static string GetSteamRoot()
@@ -298,43 +292,6 @@ namespace ShutdownSteam
             }
 
             return apps.OrderBy(a => a.Name).ToList();
-        }
-
-        public static CompletionResult CheckComplete(string steamRoot, string appId)
-        {
-            var app = GetApps(steamRoot).FirstOrDefault(a => a.AppId == appId);
-            if (app == null)
-            {
-                return new CompletionResult { Complete = false, Message = "AppID " + appId + " was not found." };
-            }
-
-            var downloading = Directory.Exists(Path.Combine(app.LibraryPath, "downloading", appId));
-            var complete = !downloading && ((app.StateFlags & 4) == 4);
-            var message = app.Name + " | " + (downloading ? "downloading" : "no download folder") + " | state " + app.StateFlags;
-            return new CompletionResult { Complete = complete, Message = message };
-        }
-
-        public static CompletionResult CheckComplete(SteamApp app)
-        {
-            if (app == null || string.IsNullOrEmpty(app.AppId))
-            {
-                return new CompletionResult { Complete = false, Message = "No app selected." };
-            }
-
-            var state = app.StateFlags;
-            if (!string.IsNullOrEmpty(app.ManifestPath) && File.Exists(app.ManifestPath))
-            {
-                var data = ReadKeyValueFile(app.ManifestPath);
-                if (data.ContainsKey("StateFlags"))
-                {
-                    int.TryParse(data["StateFlags"], out state);
-                }
-            }
-
-            var downloading = Directory.Exists(Path.Combine(app.LibraryPath, "downloading", app.AppId));
-            var complete = !downloading && ((state & 4) == 4);
-            var message = app.Name + " | " + (downloading ? "downloading" : "ready") + " | state " + state;
-            return new CompletionResult { Complete = complete, Message = message };
         }
 
         private static IEnumerable<string> GetLibraries(string steamRoot)
