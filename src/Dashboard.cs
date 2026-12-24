@@ -6,7 +6,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 namespace ShutdownSteam
@@ -32,7 +31,7 @@ namespace ShutdownSteam
         private string page = "Main", state = "Ready", detail = "Waiting to start monitoring...", footer = "Select a Steam app";
         private SteamApp selected;
         private string armedAction;
-        private bool sawIncomplete;
+        private DownloadMonitor monitor;
         private bool running;
         private string progress = "-", size = "-", downloadState = "-";
         private readonly NumericUpDown interval = new NumericUpDown();
@@ -365,7 +364,7 @@ namespace ShutdownSteam
         {
             selected = games.SelectedItem as SteamApp;
             if (selected == null) { MessageBox.Show(this, "Choose a Steam app first.", Text); return; }
-            armedAction = actions.Text; sawIncomplete = false; running = true;
+            armedAction = actions.Text; monitor = new DownloadMonitor(); running = true;
             start.Enabled = false; stop.Enabled = true; games.Enabled = actions.Enabled = path.Enabled = browse.Enabled = refresh.Enabled = false;
             state = "Monitoring"; AddLog("Monitoring " + selected.Name + "; action: " + armedAction); poll.Start(); CheckDownload();
         }
@@ -381,20 +380,17 @@ namespace ShutdownSteam
             if (!running) return;
             try
             {
-                // Missing or partially written manifests are unknown, never completion evidence.
-                if (!File.Exists(selected.ManifestPath)) { detail = "Waiting for Steam manifest"; Invalidate(); return; }
-                var manifest = File.ReadAllText(selected.ManifestPath);
-                Func<string, long> number = key => { var m = Regex.Match(manifest, "\"" + key + "\"\\s+\"(\\d+)\""); long v; return m.Success && long.TryParse(m.Groups[1].Value, out v) ? v : -1; };
-                long flags = number("StateFlags"); if (flags < 0) return;
-                long total = number("BytesToDownload"), done = number("BytesDownloaded");
+                var observation = monitor.Poll(selected.ManifestPath, Path.Combine(selected.LibraryPath, "downloading", selected.AppId));
+                if (observation.State == DownloadState.MissingManifest) { detail = "Waiting for Steam manifest"; Invalidate(); return; }
+                if (observation.State == DownloadState.Unknown) return;
+                long total = observation.TotalBytes, done = observation.DownloadedBytes;
                 size = total > 0 ? (total / 1073741824.0).ToString("0.00") + " GB" : "-";
                 progress = total > 0 && done >= 0 ? Math.Min(100, done * 100.0 / total).ToString("0.0") + "%" : "-";
-                bool complete = flags == 4 && !Directory.Exists(Path.Combine(selected.LibraryPath, "downloading", selected.AppId));
+                bool complete = observation.State != DownloadState.Pending;
                 downloadState = complete ? "Installed" : "Pending";
-                if (!complete) sawIncomplete = true;
                 detail = complete ? "Waiting for a new download" : "Watching download / install";
                 footer = "Last check " + DateTime.Now.ToString("HH:mm:ss"); main.Invalidate(); Invalidate();
-                if (complete && sawIncomplete) { Stop("Download completed."); PowerAction.Run(armedAction); }
+                if (observation.State == DownloadState.Completed) { Stop("Download completed."); PowerAction.Run(armedAction); }
             }
             catch (IOException) { detail = "Steam is updating its files"; Invalidate(); }
             catch (Exception ex) { Stop("Monitoring stopped: read error."); AddLog(ex.Message); }
