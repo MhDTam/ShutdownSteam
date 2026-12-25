@@ -1,11 +1,9 @@
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
@@ -338,36 +336,6 @@ namespace ShutdownSteam
             }
 
             return data;
-        }
-    }
-
-    internal static class PowerAction
-    {
-        [DllImport("user32.dll")]
-        private static extern void LockWorkStation();
-
-        public static void Run(string action)
-        {
-            if (action == "Test message")
-            {
-                MessageBox.Show("Test action worked. No power action was executed.", "ShutdownSteam", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            else if (action == "Shutdown")
-            {
-                Process.Start("shutdown.exe", "/s /t 60 /c \"Steam download completed. ShutdownSteam will shut down in 60 seconds.\"");
-            }
-            else if (action == "Restart")
-            {
-                Process.Start("shutdown.exe", "/r /t 60 /c \"Steam download completed. ShutdownSteam will restart in 60 seconds.\"");
-            }
-            else if (action == "Hibernate")
-            {
-                Process.Start("shutdown.exe", "/h");
-            }
-            else if (action == "Lock")
-            {
-                LockWorkStation();
-            }
         }
     }
 }
