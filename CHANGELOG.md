@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The log records requested power actions and whether Windows accepted them, including shutdown cancellation.
+
 ## 1.0.0
 
 - Portable Windows executable with the glass dashboard and transparent emblem.

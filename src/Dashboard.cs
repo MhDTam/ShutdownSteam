@@ -187,12 +187,8 @@ namespace ShutdownSteam
                     interval.BackColor = surface; interval.ForeColor = ink; interval.Enabled = !running;
                     interval.ValueChanged -= IntervalChanged; interval.ValueChanged += IntervalChanged;
                     secondary.Controls.Add(interval);
-                    ButtonAt(secondary, "Test notification", 32, 215, 210, 48, delegate { PowerAction.Run("Test message"); AddLog("Test notification displayed."); });
-                    ButtonAt(secondary, "Cancel scheduled shutdown", 32, 285, 270, 48, delegate
-                    {
-                        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown.exe", "/a") { CreateNoWindow = true, UseShellExecute = false }); AddLog("Requested cancellation of scheduled shutdown."); }
-                        catch (Exception ex) { AddLog(ex.Message); }
-                    });
+                    ButtonAt(secondary, "Test notification", 32, 215, 210, 48, delegate { RequestAction("Test message"); });
+                    ButtonAt(secondary, "Cancel scheduled shutdown", 32, 285, 270, 48, delegate { RequestAction("Cancel scheduled shutdown"); });
                 }
                 if (name == "Logs")
                 {
@@ -390,11 +386,31 @@ namespace ShutdownSteam
                 downloadState = complete ? "Installed" : "Pending";
                 detail = complete ? "Waiting for a new download" : "Watching download / install";
                 footer = "Last check " + DateTime.Now.ToString("HH:mm:ss"); main.Invalidate(); Invalidate();
-                if (observation.State == DownloadState.Completed) { Stop("Download completed."); PowerAction.Run(armedAction); }
+                if (observation.State == DownloadState.Completed) { Stop("Download completed."); RequestAction(armedAction); }
             }
             catch (IOException) { detail = "Steam is updating its files"; Invalidate(); }
             catch (Exception ex) { Stop("Monitoring stopped: read error."); AddLog(ex.Message); }
         }
+        private async void RequestAction(string action)
+        {
+            AddLog("Requested: " + action + ".");
+            try
+            {
+                if (action == "Test message")
+                {
+                    MessageBox.Show(this, "Test action worked. No power action was executed.", "ShutdownSteam", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    AddLog("Test notification displayed.");
+                    return;
+                }
+                string result = await PowerAction.RunAsync(action, PowerAction.RunShutdown, PowerAction.LockWorkStation);
+                if (!IsDisposed) AddLog(result);
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed) AddLog(action + " failed: " + ex.Message);
+            }
+        }
+
         private void AddLog(string message) { history.Add(DateTime.Now.ToString("HH:mm:ss") + "  " + message); if (history.Count > 250) history.RemoveAt(0); }
         internal void SavePreviews(string directory)
         {

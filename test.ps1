@@ -15,3 +15,9 @@ $monitorTests = Join-Path $testOutput 'DownloadMonitorTests.exe'
 if ($LASTEXITCODE -ne 0) { throw 'Download monitor test compilation failed' }
 & $monitorTests
 if ($LASTEXITCODE -ne 0) { throw 'Download monitor tests failed' }
+
+$powerTests = Join-Path $testOutput 'PowerActionTests.exe'
+& $csc /nologo /target:exe /optimize+ "/out:$powerTests" (Join-Path $root 'src\PowerAction.cs') (Join-Path $root 'tests\PowerActionTests.cs')
+if ($LASTEXITCODE -ne 0) { throw 'Power action test compilation failed' }
+& $powerTests
+if ($LASTEXITCODE -ne 0) { throw 'Power action tests failed' }
