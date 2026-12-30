@@ -347,13 +347,16 @@ namespace ShutdownSteam
             try
             {
                 var oldId = games.SelectedItem as SteamApp; games.Items.Clear();
-                if (!Directory.Exists(Path.Combine(path.Text.Trim(), "steamapps"))) { footer = "Choose your Steam folder"; return; }
-                foreach (var app in SteamScanner.GetApps(path.Text.Trim())) games.Items.Add(app);
+                if (!Directory.Exists(Path.Combine(path.Text.Trim(), "steamapps"))) { games.Text = ""; footer = "Choose your Steam folder"; return; }
+                int skippedManifests;
+                foreach (var app in SteamScanner.GetApps(path.Text.Trim(), out skippedManifests)) games.Items.Add(app);
                 games.SelectedItem = games.Items.Cast<SteamApp>().FirstOrDefault(a => oldId != null && a.AppId == oldId.AppId);
                 if (games.SelectedIndex < 0 && games.Items.Count > 0) games.SelectedIndex = 0;
+                if (games.Items.Count == 0) games.Text = "";
                 footer = "Found " + games.Items.Count + " Steam apps."; AddLog(footer);
+                if (skippedManifests > 0) AddLog("Skipped " + skippedManifests + " unreadable manifest(s).");
             }
-            catch (Exception ex) { footer = "Could not read Steam library"; AddLog(ex.Message); }
+            catch (Exception ex) { if (games.Items.Count == 0) games.Text = ""; footer = "Could not read Steam library"; AddLog(ex.Message); }
             finally { main.Invalidate(); Invalidate(); }
         }
         private void Start()

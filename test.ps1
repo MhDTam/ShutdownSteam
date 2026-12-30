@@ -21,3 +21,9 @@ $powerTests = Join-Path $testOutput 'PowerActionTests.exe'
 if ($LASTEXITCODE -ne 0) { throw 'Power action test compilation failed' }
 & $powerTests
 if ($LASTEXITCODE -ne 0) { throw 'Power action tests failed' }
+
+$scannerTests = Join-Path $testOutput 'SteamScannerTests.exe'
+& $csc /nologo /target:exe /optimize+ "/out:$scannerTests" /reference:System.dll /reference:System.Core.dll (Join-Path $root 'src\SteamScanner.cs') (Join-Path $root 'tests\SteamScannerTests.cs')
+if ($LASTEXITCODE -ne 0) { throw 'Steam scanner test compilation failed' }
+& $scannerTests
+if ($LASTEXITCODE -ne 0) { throw 'Steam scanner tests failed' }
