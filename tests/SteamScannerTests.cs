@@ -35,8 +35,28 @@ internal static class SteamScannerTests
             if (skipped != 0 || all.Count != 3)
                 throw new Exception("Expected all 3 apps once unlocked, got " + all.Count +
                     " with " + skipped + " skipped");
+            VerifyLibraryAliases(root);
             Console.WriteLine("Steam scanner tests passed.");
         }
         finally { Directory.Delete(root, true); }
+    }
+
+    private static void VerifyLibraryAliases(string root)
+    {
+        string other = Path.Combine(root, "second-library");
+        string otherApps = Directory.CreateDirectory(Path.Combine(other, "steamapps")).FullName;
+        File.WriteAllText(Path.Combine(otherApps, "appmanifest_400.acf"),
+            "\"appid\" \"400\"\n\"name\" \"Other Game\"\n");
+
+        string vdf = Path.Combine(root, "steamapps", "libraryfolders.vdf");
+        File.WriteAllLines(vdf, new[] {
+            "\"path\" \"" + root.ToUpperInvariant().Replace(@"\", @"\\") + "\"",
+            "\"path\" \"" + other.Replace(@"\", @"\\") + "\""
+        });
+
+        var apps = SteamScanner.GetApps(root.Replace('\\', '/'));
+        if (apps.Count != 4 || apps.FindAll(app => app.AppId == "100").Count != 1
+            || apps.FindAll(app => app.AppId == "400").Count != 1)
+            throw new Exception("Expected each Steam library to be scanned exactly once.");
     }
 }

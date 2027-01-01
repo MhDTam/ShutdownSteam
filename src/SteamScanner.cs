@@ -127,7 +127,7 @@ namespace ShutdownSteam
                 }
             }
 
-            return libraries.Distinct(StringComparer.OrdinalIgnoreCase);
+            return libraries.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase);
         }
 
         private static Dictionary<string, string> ReadKeyValueFile(string path)
